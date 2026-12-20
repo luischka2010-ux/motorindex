@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, re, time
+          import hashlib, json, re, time
           from pathlib import Path
           from concurrent.futures import ThreadPoolExecutor
           from urllib.request import urlopen
@@ -58,9 +58,12 @@ jobs:
                       time.sleep(2 ** attempt)
           index = fetch('').decode('utf-8')
           assert '<title>MotorIndex' in index and 'market-more.js?v=1' in index
+          index = re.sub(r'<script>(?:(?!</script>).)*window\.__CF\$cv\$?params(?:(?!</script>).)*</script>', '', index, flags=re.S)
+          assert hashlib.sha256(index.encode()).hexdigest() == 'ad5f5cb735c84a2232030afe5343144c1a3e0497ed63bf9e15d7d345e64caa21'
           (root / 'index.html').write_text(index, encoding='utf-8')
           assets = {'app.js':'?v=13','data.js':'?v=20','favicon.svg':'','market-more.js':'?v=1','market.js':'?v=1','motorsport.css':'?v=13','showroom.js':'?v=9','style.css':'?v=8','w201.svg':''}
           data = fetch('data.js', assets.pop('data.js')).decode('utf-8')
+          assert hashlib.sha256(data.encode()).hexdigest() == '486ba9cdbc12800bffe9203f72d43812ef01555f43563090585cd271610e7909'
           assert data.startswith('globalThis.CARS = ')
           cars = json.loads(data.split('=', 1)[1].strip().rstrip(';'))
           photos = {car['photo']['local'] for car in cars}
